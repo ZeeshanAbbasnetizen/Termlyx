@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #f8fafc;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --border: #e2e8f0;
+    --muted: #64748b;
+    --muted-foreground: #94a3b8;
+    --accent-blue: #2563eb;
+    --accent-light-blue: #e0f0fe;
+  }
+
+  .dark {
+    --background: #090d16;
+    --foreground: #f8fafc;
+    --card: #0f172a;
+    --card-foreground: #f8fafc;
+    --border: #1e293b;
+    --muted: #64748b;
+    --muted-foreground: #94a3b8;
+    --accent-blue: #3b82f6;
+    --accent-light-blue: #1e293b;
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Light Background Ambient Highlights */
+body:not(.dark) {
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(224, 242, 254, 0.7) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(238, 242, 255, 0.7) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(240, 249, 255, 0.6) 0px, transparent 50%);
+}
+
+/* Dark Background Ambient Highlights */
+body.dark {
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.15) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(147, 51, 234, 0.12) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(14, 165, 233, 0.1) 0px, transparent 50%);
+}
+
+/* Custom Soft Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Dokan-Inspired Elevated Soft Card (Light & Dark Support) */
+.dokan-card {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 24px;
+  box-shadow: 0 16px 36px -10px rgba(15, 34, 75, 0.06), 0 0 1px 1px rgba(255, 255, 255, 0.8);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .dokan-card {
+  background: #0f172a;
+  border: 1px solid rgba(30, 41, 59, 0.9);
+  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6), 0 0 1px 1px rgba(255, 255, 255, 0.05);
+}
+
+.dokan-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 22px 48px -12px rgba(15, 34, 75, 0.1), 0 0 1px 1px rgba(255, 255, 255, 0.9);
+  border-color: rgba(186, 230, 253, 0.9);
+}
+
+.dark .dokan-card-hover:hover {
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 1px 1px rgba(59, 130, 246, 0.3);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+/* 3D Offset Floating Card (Yellow Profit Card Style) */
+.dokan-floating-card {
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 25px 50px -12px rgba(245, 158, 11, 0.15), 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+  border: 1px solid rgba(254, 243, 199, 0.9);
+  transition: all 0.3s ease;
+}
+
+.dark .dokan-floating-card {
+  background: #131c31;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  box-shadow: 0 25px 50px -12px rgba(245, 158, 11, 0.2), 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+}
+
+.dokan-floating-card:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+/* Kinetic Termlyx Loading Animations */
+@keyframes letterGlow {
+  0%, 100% {
+    opacity: 0.3;
+    transform: translateY(0) scale(0.95);
+    filter: drop-shadow(0 0 0px transparent);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.1);
+    filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.8));
+    color: #3b82f6;
+  }
+}
+
+.animate-letter-glow {
+  animation: letterGlow 1.8s ease-in-out infinite;
+}

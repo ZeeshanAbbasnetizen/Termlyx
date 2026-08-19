@@ -1,0 +1,118 @@
+// Prisma Schema for Vendor & Contract Renewal Tracker
+// Supports SQLite for zero-config local development and PostgreSQL for production
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id           String               @id @default(uuid())
+  name         String
+  billingPlan  String               @default("STARTER") // FREE, STARTER, PRO, ENTERPRISE
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  users        User[]
+  vendors      Vendor[]
+  contracts    Contract[]
+  notification NotificationSetting?
+
+  @@map("organizations")
+}
+
+model User {
+  id             String       @id @default(uuid())
+  orgId          String
+  email          String       @unique
+  name           String?
+  passwordHash   String
+  role           String       @default("MEMBER") // ADMIN, MEMBER, VIEWER
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contractsOwned Contract[]   @relation("ContractOwner")
+
+  @@index([orgId])
+  @@map("users")
+}
+
+model Vendor {
+  id             String       @id @default(uuid())
+  orgId          String
+  name           String
+  category       String       @default("SAAS") // SAAS, INSURANCE, LEASE, DOMAIN, OTHER
+  website        String?
+  supportContact String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contracts      Contract[]
+
+  @@index([orgId])
+  @@index([category])
+  @@map("vendors")
+}
+
+model Contract {
+  id                     String       @id @default(uuid())
+  vendorId               String
+  orgId                  String
+  cost                   Float
+  currency               String       @default("USD")
+  billingCycle           String       @default("ANNUAL") // MONTHLY, ANNUAL, MULTI_YEAR
+  startDate              DateTime     @default(now())
+  renewalDate            DateTime
+  cancellationNoticeDays Int          @default(30)
+  autoRenews             Boolean      @default(true)
+  ownerUserId            String?
+  status                 String       @default("ACTIVE") // ACTIVE, REVIEWING, CANCELLED
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  vendor                 Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  org                    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  ownerUser              User?        @relation("ContractOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  alertLogs              AlertLog[]
+
+  @@index([orgId])
+  @@index([vendorId])
+  @@index([renewalDate])
+  @@index([status])
+  @@map("contracts")
+}
+
+model NotificationSetting {
+  id              String       @id @default(uuid())
+  orgId           String       @unique
+  alertChannels   String       @default("[\"EMAIL\",\"SLACK\"]")
+  leadTimesInDays String       @default("[90,60,30,14,7]")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("notification_settings")
+}
+
+model AlertLog {
+  id         String   @id @default(uuid())
+  contractId String
+  alertDate  DateTime @default(now())
+  channel    String   @default("EMAIL") // EMAIL, SLACK, IN_APP, WEBHOOK
+  status     String   @default("SENT") // PENDING, SENT, FAILED
+  message    String?
+  createdAt  DateTime @default(now())
+
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([alertDate])
+  @@map("alert_logs")
+}

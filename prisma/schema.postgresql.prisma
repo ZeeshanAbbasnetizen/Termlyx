@@ -1,0 +1,164 @@
+// Prisma Schema for PostgreSQL Production Deployment
+// Multi-tenant PostgreSQL database model
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum BillingPlan {
+  FREE
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum VendorCategory {
+  SAAS
+  INSURANCE
+  LEASE
+  DOMAIN
+  OTHER
+}
+
+enum BillingCycle {
+  MONTHLY
+  ANNUAL
+  MULTI_YEAR
+}
+
+enum ContractStatus {
+  ACTIVE
+  REVIEWING
+  CANCELLED
+}
+
+enum AlertChannel {
+  EMAIL
+  SLACK
+  IN_APP
+  WEBHOOK
+}
+
+enum AlertStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Organization {
+  id           String               @id @default(uuid())
+  name         String
+  billingPlan  BillingPlan          @default(STARTER)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  users        User[]
+  vendors      Vendor[]
+  contracts    Contract[]
+  notification NotificationSetting?
+
+  @@map("organizations")
+}
+
+model User {
+  id             String       @id @default(uuid())
+  orgId          String
+  email          String       @unique
+  name           String?
+  passwordHash   String
+  role           Role         @default(MEMBER)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contractsOwned Contract[]   @relation("ContractOwner")
+
+  @@index([orgId])
+  @@map("users")
+}
+
+model Vendor {
+  id             String         @id @default(uuid())
+  orgId          String
+  name           String
+  category       VendorCategory @default(SAAS)
+  website        String?
+  supportContact String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  org            Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contracts      Contract[]
+
+  @@index([orgId])
+  @@index([category])
+  @@map("vendors")
+}
+
+model Contract {
+  id                     String         @id @default(uuid())
+  vendorId               String
+  orgId                  String
+  cost                   Decimal        @db.Decimal(12, 2)
+  currency               String         @default("USD")
+  billingCycle           BillingCycle   @default(ANNUAL)
+  startDate              DateTime
+  renewalDate            DateTime
+  cancellationNoticeDays Int            @default(30)
+  autoRenews             Boolean        @default(true)
+  ownerUserId            String?
+  status                 ContractStatus @default(ACTIVE)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  vendor                 Vendor         @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  org                    Organization   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  ownerUser              User?          @relation("ContractOwner", fields: [ownerUserId], references: [id], onDelete: SetNull)
+  alertLogs              AlertLog[]
+
+  @@index([orgId])
+  @@index([vendorId])
+  @@index([renewalDate])
+  @@index([status])
+  @@map("contracts")
+}
+
+model NotificationSetting {
+  id               String       @id @default(uuid())
+  orgId            String       @unique
+  alertChannels    String[]     @default(["EMAIL"])
+  leadTimesInDays  Int[]        @default([90, 60, 30, 7])
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("notification_settings")
+}
+
+model AlertLog {
+  id         String       @id @default(uuid())
+  contractId String
+  alertDate  DateTime     @default(now())
+  channel    AlertChannel @default(EMAIL)
+  status     AlertStatus  @default(SENT)
+  message    String?
+  createdAt  DateTime     @default(now())
+
+  contract   Contract     @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([alertDate])
+  @@map("alert_logs")
+}
